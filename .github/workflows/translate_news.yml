@@ -27,6 +27,7 @@ jobs:
       - name: Translate news to EN
         env:
           TRANSLATE_ENDPOINT: ${{ secrets.TRANSLATE_ENDPOINT }}
+          TRANSLATE_API_KEY: ${{ secrets.TRANSLATE_API_KEY }}
         run: python scripts/build_news_en.py
 
       - name: Commit updated news_en.json and cache
