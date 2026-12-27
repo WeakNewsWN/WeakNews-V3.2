@@ -1,4 +1,3 @@
-```yaml
 name: Build WeakNews V1.0 APK
 
 on:
@@ -52,4 +51,3 @@ jobs:
           name: WeakNews-V1.0-android-debug-apk
           path: bin/*.apk
           if-no-files-found: error
-```
