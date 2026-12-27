@@ -14,6 +14,8 @@ jobs:
     steps:
       - name: Checkout repo
         uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -35,10 +37,10 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git pull --rebase origin main
-          git add -A
+          git add news_en.json
           if git diff --staged --quiet; then
             echo "No changes to commit."
           else
             git commit -m "chore: update news_en.json [skip ci]"
-            git push
+            git push origin HEAD:main
           fi
