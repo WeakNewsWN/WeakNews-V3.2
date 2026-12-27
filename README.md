@@ -1,9 +1,8 @@
-
 <div align="center">
 
 <img src="https://capsule-render.vercel.app/api?type=rect&color=gradient&customColorList=0,2,5,30&height=8&section=header" width="100%" />
 
-<img src="./assets/whats-new-v3-2.gif" alt="WeakNews v3.2 What's New" width="100%" />
+<img src="https://raw.githubusercontent.com/WeakNewsWN/WeakNews-V3.2/main/assetswhats-new-v3-2.gif" alt="WeakNews v3.2 What's New" width="100%" />
 
 <img src="https://capsule-render.vercel.app/api?type=rect&color=gradient&customColorList=0,2,5,30&height=8&section=footer" width="100%" />
 
