@@ -39,10 +39,10 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git fetch origin main
           git rebase origin/main || git rebase --abort
-          git add news_en.json
+          git add news_en.json translation_cache.json
           if git diff --staged --quiet; then
             echo "No changes to commit."
           else
-            git commit -m "chore: update news_en.json [skip ci]"
+            git commit -m "chore: update news_en.json and cache [skip ci]"
             git push origin HEAD:main
           fi
