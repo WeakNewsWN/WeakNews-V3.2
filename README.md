@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=800&size=34&duration=1800&pause=400&color=38BDF8&center=true&vCenter=true&repeat=true&width=760&lines=WeakNews+-+Real+Time+News;;WeakNews+-+Real+Time+News" alt="WeakNews - Real Time News" />
+
 <img src="https://capsule-render.vercel.app/api?type=rect&color=gradient&customColorList=0,2,5,30&height=8&section=header" width="100%" />
 
 <img src="https://raw.githubusercontent.com/WeakNewsWN/WeakNews-V3.2/main/assetswhats-new-v3-2.gif" alt="WeakNews v3.2 What's New" width="100%" />
@@ -11,10 +13,6 @@
 [![Version](https://img.shields.io/badge/VERSION-V3.2-0095ff?style=for-the-badge)]()
 [![Platform](https://img.shields.io/badge/PLATFORM-WINDOWS-0078d7?style=for-the-badge)]()
 [![VirusTotal](https://img.shields.io/badge/VIRUSTOTAL-0%20%2F%2066-16a34a?style=for-the-badge)]()
-
-<br/>
-
-<img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=800&size=34&duration=1800&pause=400&color=38BDF8&center=true&vCenter=true&repeat=true&width=760&lines=WeakNews+-+Real+Time+News;;WeakNews+-+Real+Time+News" alt="WeakNews - Real Time News" />
 
 </div>
 
