@@ -35,5 +35,5 @@ If the GitHub release asset metadata or your local check reports a different dig
 - Future releases should keep tag names consistent (such as `v3.3`), attach binaries under **Releases** assets rather than pasting large archives into issue or description boxes, and update this file whenever checksums or runtime requirements change.
 
 <p align="center">
-  <img src="assets/weaknews-banner.png" alt="WeakNews - Worldwide News & Radar" width="420" />
+  <img src="Gemini_Generated_Image_bf315e992490c246.jpeg" alt="WeakNews - Worldwide News & Radar" width="420" />
 </p>
