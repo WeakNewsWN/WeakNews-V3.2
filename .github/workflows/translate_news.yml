@@ -1,0 +1,43 @@
+name: Translate News EN
+
+on:
+  schedule:
+    - cron: "0 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  translate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip requests
+
+      - name: Translate news to EN
+        env:
+          TRANSLATE_ENDPOINT: ${{ secrets.TRANSLATE_ENDPOINT }}
+        run: python scripts/build_news_en.py
+
+      - name: Commit updated news_en.json and cache
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git pull --rebase origin main
+          git add -A
+          if git diff --staged --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "chore: update news_en.json [skip ci]"
+            git push
+          fi
