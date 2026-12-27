@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>WeakNews-V1.0 - Real Time News</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body, html {
+            margin: 0;
+            padding: 0;
+            min-height: 100%;
+            background: #070b14;
+            color: #f8fafc;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+            overscroll-behavior-y: contain;
+            padding-top: env(safe-area-inset-top, 0px);
+            padding-bottom: env(safe-area-inset-bottom, 0px);
+        }
+        .mono { font-family: 'JetBrains Mono', monospace; }
+        .glass {
+            background: #0f172a;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .news-card {
+            transition: border-color 0.15s ease;
+            content-visibility: auto;
+            contain-intrinsic-size: 160px;
+        }
+        .news-card:active { opacity: 0.88; }
+        .cat-btn.active, .lang-btn.active {
+            background: #0284c7;
+            color: #ffffff;
+            border-color: rgba(255, 255, 255, 0.22);
+        }
+        .pulse-dot { opacity: 1; }
+        @keyframes marquee {
+            0% { transform: translate3d(0, 0, 0); }
+            100% { transform: translate3d(-50%, 0, 0); }
+        }
+        .ticker-track {
+            display: flex;
+            width: max-content;
+            animation: marquee 48s linear infinite;
+            will-change: transform;
+        }
+        .lite-top-line {
+            height: 2px;
+            width: 100%;
+            background: #0ea5e9;
+            flex-shrink: 0;
+        }
+        .custom-scroll::-webkit-scrollbar { height: 4px; width: 4px; }
+        .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.18); border-radius: 999px; }
+        .leaflet-container { background: #0b1120; }
+        .leaflet-control-attribution {
+            background: rgba(15, 23, 42, 0.85) !important;
+            color: #94a3b8 !important;
+            font-size: 9px !important;
+        }
+        .leaflet-control-attribution a { color: #38bdf8 !important; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+    <div class="lite-top-line" aria-hidden="true"></div>
+
+    <div class="bg-rose-700 border-b border-rose-500/30 text-white text-[11px] font-semibold overflow-hidden flex items-center h-8 shrink-0">
+        <div class="bg-rose-900 px-3 h-full flex items-center gap-1.5 shrink-0 z-10">
+            <span class="w-2 h-2 rounded-full bg-white pulse-dot"></span>
+            <span id="lblBreaking">SON DAKİKA</span>
+            <span id="breakingCountdown" class="ml-1 px-1.5 py-0.5 rounded bg-rose-950 text-[10px] mono font-bold text-rose-100">15s</span>
+        </div>
+        <div class="overflow-hidden flex-1">
+            <div id="tickerContent" class="ticker-track gap-10 px-4">
+                <span>WeakNews-V1.0 canlı haber akışı yükleniyor...</span>
+            </div>
+        </div>
+    </div>
+
+    <header class="glass sticky top-0 z-40 border-b border-white/10">
+        <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2.5 flex flex-col md:flex-row items-center justify-between gap-2.5">
+            <div class="flex items-center gap-3 w-full md:w-auto justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-xl bg-slate-900 border border-rose-500/40 flex items-center justify-center overflow-hidden shrink-0">
+                        <svg viewBox="0 0 64 64" class="w-8 h-8" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <defs>
+                                <linearGradient id="wnGrad" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+                                    <stop offset="0%" stop-color="#f43f5e"/>
+                                    <stop offset="50%" stop-color="#a855f7"/>
+                                    <stop offset="100%" stop-color="#00f2ff"/>
+                                </linearGradient>
+                            </defs>
+                            <path d="M8 20L15 44L23 26L31 44L38 20" stroke="url(#wnGrad)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M40 44V20L56 44V20" stroke="url(#wnGrad)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-base font-extrabold leading-none tracking-tight flex items-center gap-1.5">
+                            <span><span class="text-white">Weak</span><span class="text-rose-400">News</span></span>
+                            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 mono">V1.0</span>
+                        </h1>
+                        <p id="lblSubtitle" class="text-[10px] text-slate-400 mt-0.5">Canlı Haber & Dünya Terminali • Android APK</p>
+                    </div>
+                </div>
+
+                <div class="flex md:hidden items-center gap-1.5">
+                    <div class="flex items-center bg-slate-900/90 border border-white/10 rounded-lg p-0.5 text-[10px] font-bold">
+                        <button type="button" data-lang="tr" onclick="setLanguage('tr')" class="lang-btn px-2 py-0.5 rounded-md text-slate-300 transition">TR</button>
+                        <button type="button" data-lang="en" onclick="setLanguage('en')" class="lang-btn px-2 py-0.5 rounded-md text-slate-300 transition">EN</button>
+                    </div>
+                    <button type="button" onclick="manualSync()" class="p-1.5 rounded-lg bg-white/5 border border-white/10 text-slate-300" title="Yenile">
+                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <div class="flex items-center gap-1 text-[10px] mono bg-slate-900/80 border border-white/10 px-2 py-1 rounded-lg">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 pulse-dot"></span>
+                        <span id="liveClockMobile">00:00:00</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="relative w-full md:max-w-md">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                <input id="searchInput" type="text" placeholder="Türkçe haber, kaynak veya konu ara..." class="w-full bg-slate-900/80 border border-white/10 rounded-xl pl-9 pr-3 py-1.5 text-xs text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/50 transition" />
+            </div>
+
+            <div class="hidden md:flex items-center gap-2">
+                <div class="flex items-center bg-slate-900/90 border border-white/10 rounded-xl p-0.5 text-xs font-bold">
+                    <button type="button" data-lang="tr" onclick="setLanguage('tr')" class="lang-btn px-2.5 py-1 rounded-lg text-slate-300 transition">TR</button>
+                    <button type="button" data-lang="en" onclick="setLanguage('en')" class="lang-btn px-2.5 py-1 rounded-lg text-slate-300 transition">EN</button>
+                </div>
+                <button type="button" onclick="manualSync()" class="px-3 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/30 text-sky-300 text-xs font-semibold flex items-center gap-1.5 transition">
+                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                    <span id="lblRefresh">Yenile</span>
+                </button>
+                <div class="flex items-center gap-2 text-xs mono bg-slate-900/80 border border-white/10 px-3 py-1.5 rounded-xl">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 pulse-dot"></span>
+                    <span id="liveClock">00:00:00</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="border-t border-white/5 bg-slate-950/60">
+            <div class="max-w-7xl mx-auto px-3 sm:px-5 py-1.5 flex items-center gap-5 overflow-x-auto custom-scroll text-[11px] mono">
+                <span class="text-slate-400 shrink-0">USD/TRY <b class="text-emerald-400">35.42</b></span>
+                <span class="text-slate-400 shrink-0">EUR/TRY <b class="text-emerald-400">37.18</b></span>
+                <span class="text-slate-400 shrink-0"><span id="lblGold">ALTIN</span> <b class="text-amber-300">$2,645</b></span>
+                <span class="text-slate-400 shrink-0">BTC <b class="text-sky-400">$96,840</b></span>
+                <span class="text-slate-400 shrink-0">BIST 100 <b class="text-emerald-400">9,820</b></span>
+                <span class="ml-auto text-slate-400 shrink-0"><span id="lblTotalCount">Toplam Kayıt</span>: <b id="totalCountBadge" class="text-white">0</b></span>
+            </div>
+        </div>
+
+        <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2 flex items-center gap-2 overflow-x-auto custom-scroll">
+            <button type="button" data-cat="all" onclick="setCategory('all')" class="cat-btn active shrink-0 px-3 py-1 rounded-xl border border-white/10 bg-white/5 text-xs font-semibold transition">Tümü</button>
+            <button type="button" data-cat="turkey" onclick="setCategory('turkey')" class="cat-btn shrink-0 px-3 py-1 rounded-xl border border-white/10 bg-white/5 text-slate-300 hover:bg-white/10 text-xs font-semibold transition">Türkiye</button>
+            <button type="button" data-cat="world" onclick="setCategory('world')" class="cat-btn shrink-0 px-3 py-1 rounded-xl border border-white/10 bg-white/5 text-slate-300 hover:bg-white/10 text-xs font-semibold transition">Dünya</button>
+            <button type="button" data-cat="economy" onclick="setCategory('economy')" class="cat-btn shrink-0 px-3 py-1 rounded-xl border border-white/10 bg-white/5 text-slate-300 hover:bg-white/10 text-xs font-semibold transition">Ekonomi</button>
+            <button type="button" data-cat="tech" onclick="setCategory('tech')" class="cat-btn shrink-0 px-3 py-1 rounded-xl border border-white/10 bg-white/5 text-slate-300 hover:bg-white/10 text-xs font-semibold transition">Teknoloji</button>
+            <button type="button" data-cat="war" onclick="setCategory('war')" class="cat-btn shrink-0 px-3 py-1 rounded-xl border border-rose-500/40 bg-rose-500/15 text-rose-300 hover:bg-rose-500/25 text-xs font-semibold transition">⚔ Savaş & Çatışma</button>
+            <button type="button" data-cat="warmap" onclick="setCategory('warmap')" class="cat-btn shrink-0 px-3 py-1 rounded-xl border border-orange-500/40 bg-orange-500/15 text-orange-300 hover:bg-orange-500/25 text-xs font-semibold transition">🗺 Savaş Haritası</button>
+            <button type="button" data-cat="saved" onclick="setCategory('saved')" class="cat-btn shrink-0 px-3 py-1 rounded-xl border border-amber-400/30 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 text-xs font-semibold transition">★ <span id="lblSaved">Kaydedilenler</span> <span id="savedCountBadge" class="ml-0.5 text-[10px] opacity-80">(0)</span></button>
+        </div>
+    </header>
+
+    <main class="max-w-7xl w-full mx-auto px-3 sm:px-5 py-5 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <section class="lg:col-span-8 flex flex-col gap-4">
+            <div id="warMapFullContainer" class="hidden glass rounded-3xl overflow-hidden border border-rose-500/30">
+                <div class="px-4 py-2.5 bg-slate-900/90 border-b border-white/10 flex items-center justify-between">
+                    <span class="text-xs font-bold text-rose-300 flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-rose-500 pulse-dot"></span>
+                        <span id="lblWarMapTitle">Canlı Cephe & Uydu Haritası (Frontline Modu)</span>
+                    </span>
+                    <span class="text-[10px] text-slate-400">ESRI Satellite</span>
+                </div>
+                <div id="warMapFull" class="w-full h-[460px]"></div>
+            </div>
+            <div id="newsFeed" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
+            <div class="flex justify-center pt-2">
+                <button type="button" id="loadMoreBtn" onclick="loadMoreNews()" class="hidden px-5 py-2 rounded-xl glass text-xs font-semibold text-sky-300 hover:bg-white/10 transition">
+                    Daha Fazla Haber Göster
+                </button>
+            </div>
+        </section>
+
+        <aside class="lg:col-span-4 flex flex-col gap-4">
+            <div class="glass rounded-3xl overflow-hidden">
+                <div class="px-4 py-2.5 border-b border-white/10 flex items-center justify-between">
+                    <span class="text-xs font-bold text-white flex items-center gap-1.5">
+                        <i data-lucide="globe" class="w-3.5 h-3.5 text-sky-400"></i>
+                        <span id="lblMapTitle">Küresel Haber Yoğunluğu</span>
+                    </span>
+                    <span id="lblLiveBadge" class="text-[10px] text-emerald-400 mono">CANLI</span>
+                </div>
+                <div id="newsMap" class="w-full h-48"></div>
+            </div>
+
+            <div class="glass rounded-3xl p-4 flex flex-col gap-3">
+                <h3 class="text-xs font-bold text-white flex items-center gap-1.5">
+                    <i data-lucide="flame" class="w-3.5 h-3.5 text-amber-400"></i>
+                    <span id="lblTrending">En Çok Okunanlar (Top 5)</span>
+                </h3>
+                <div id="trendingList" class="flex flex-col gap-2 text-xs"></div>
+            </div>
+
+            <div class="glass rounded-3xl p-4 flex flex-col gap-2">
+                <h3 class="text-xs font-bold text-white flex items-center gap-1.5">
+                    <i data-lucide="activity" class="w-3.5 h-3.5 text-emerald-400"></i>
+                    <span id="lblSignalTitle">Canlı Sinyal Terminali</span>
+                </h3>
+                <div id="signalLog" class="h-44 overflow-y-auto custom-scroll flex flex-col gap-1.5 text-[10px] mono text-slate-300"></div>
+            </div>
+        </aside>
+    </main>
+
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden">
+        <div class="glass rounded-2xl px-4 py-2.5 text-xs font-semibold text-white flex items-center gap-2 border border-sky-400/40">
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+            <span id="toastText">İşlem tamamlandı</span>
+        </div>
+    </div>
+
+    <footer id="lblFooter" class="border-t border-white/10 py-3 text-center text-[11px] text-slate-500">
+        WeakNews-V1.0 • Android APK Uyumlu Küresel Haber Terminali
+    </footer>
+
+    <script>
+        const LANG_STORAGE_KEY = 'wn_lang';
+        const AUTO_TRANS_CACHE_KEY = 'wn_auto_en_cache';
+        const FEED_CACHE_KEY = 'wn_android_feed_cache_v1';
+        const MAX_CACHE_ENTRIES = 400;
+        const REFRESH_SECONDS = 15;
+
+        let allArticles = [];
+        let translatedEnMap = new Map();
+        let translatedSummaryEnMap = new Map();
+        let autoTransCache = loadAutoTransCache();
+        let pendingTranslations = new Set();
+        let failedTranslations = new Set();
+        let activeCategory = 'all';
+        let currentLang = localStorage.getItem(LANG_STORAGE_KEY) === 'en' ? 'en' : 'tr';
+        let displayLimit = 24;
+        let refreshCountdown = REFRESH_SECONDS;
+        let isFetchingFeeds = false;
+        let newsMapInstance = null;
+        let warMapInstance = null;
+        let warMapLayerGroup = null;
+        let strictEnMode = true;
+
+        function loadAutoTransCache() {
+            try {
+                const raw = JSON.parse(localStorage.getItem(AUTO_TRANS_CACHE_KEY) || '{}');
+                return raw && typeof raw === 'object' ? raw : {};
+            } catch (_) { return {}; }
+        }
+        function saveAutoTransCache() {
+            try {
+                const entries = Object.entries(autoTransCache);
+                if (entries.length > MAX_CACHE_ENTRIES) autoTransCache = Object.fromEntries(entries.slice(-MAX_CACHE_ENTRIES));
+                localStorage.setItem(AUTO_TRANS_CACHE_KEY, JSON.stringify(autoTransCache));
+            } catch (_) {}
+        }
+        function saveFeedCache(items) {
+            try { localStorage.setItem(FEED_CACHE_KEY, JSON.stringify({ savedAt: Date.now(), items })); } catch (_) {}
+        }
+        function loadFeedCache() {
+            try {
+                const raw = JSON.parse(localStorage.getItem(FEED_CACHE_KEY) || 'null');
+                return Array.isArray(raw?.items) ? raw.items : [];
+            } catch (_) { return []; }
+        }
+        function loadSavedKeys() {
+            try {
+                const raw = JSON.parse(localStorage.getItem('weaknews_saved') || '[]');
+                return new Set(Array.isArray(raw) ? raw.filter(v => typeof v === 'string') : []);
+            } catch (_) { return new Set(); }
+        }
+        let savedKeys = loadSavedKeys();
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+        function sanitizeUrl(url) {
+            try {
+                const parsed = new URL(String(url || ''), window.location.href);
+                if (parsed.protocol === 'https:' || parsed.protocol === 'http:') return parsed.href;
+            } catch (_) {}
+            return '#';
+        }
+
+        const RSS_FEEDS = [
+            { name: 'TRT Haber', cat: 'turkey', url: 'https://www.trthaber.com/manset_articles.rss' },
+            { name: 'TRT Dünya', cat: 'world', url: 'https://www.trthaber.com/dunya_articles.rss' },
+            { name: 'TRT Ekonomi', cat: 'economy', url: 'https://www.trthaber.com/ekonomi_articles.rss' },
+            { name: 'TRT Teknoloji', cat: 'tech', url: 'https://www.trthaber.com/bilim_teknoloji_articles.rss' },
+            { name: 'BBC Türkçe', cat: 'world', url: 'https://feeds.bbci.co.uk/turkce/rss.xml' },
+            { name: 'NTV Son Dakika', cat: 'turkey', url: 'https://www.ntv.com.tr/son-dakika.rss' }
+        ];
+
+        const FALLBACK_ARTICLES = [
+            { title: 'Küresel piyasalarda teknoloji hisseleri haftayı pozitif tamamladı', title_en: 'Global tech stocks ended the week positively', summary: 'Yarı iletken ve yapay zeka yatırımlarındaki ivme borsalara destek verdi.', summary_en: 'Momentum in semiconductor and AI investments supported equity markets.', link: 'https://www.trthaber.com', source: 'WeakNews Wire', cat: 'economy', time: 'Şimdi' },
+            { title: 'Doğu Avrupa ve Orta Doğu hatlarında diplomatik temaslar sürüyor', title_en: 'Diplomatic contacts continue along Eastern Europe and Middle East fronts', summary: 'Bölgesel güvenlik ve insani koridor başlıkları uluslararası gündemde.', summary_en: 'Regional security and humanitarian corridor topics remain on the global agenda.', link: 'https://www.bbc.com/turkce', source: 'Global Desk', cat: 'war', time: 'Şimdi' },
+            { title: 'Yeni nesil uydu haberleşme sistemleri afet bölgelerinde test ediliyor', title_en: 'Next-generation satellite communication systems are being tested in disaster zones', summary: 'Düşük gecikmeli bağlantılar acil müdahale ekiplerine hız kazandırıyor.', summary_en: 'Low-latency connections speed up emergency response teams.', link: 'https://www.ntv.com.tr', source: 'Tech Feed', cat: 'tech', time: 'Şimdi' },
+            { title: 'Türkiye genelinde enerji iletim hatlarında kapasite artırımı', title_en: 'Capacity expansion across power transmission lines in Turkey', summary: 'Yenilenebilir kaynak entegrasyonu için bölgesel altyapı güçlendiriliyor.', summary_en: 'Regional infrastructure is being strengthened for renewable energy integration.', link: 'https://www.trthaber.com', source: 'TRT Haber', cat: 'turkey', time: 'Şimdi' }
+        ];
+
+        const I18N = {
+            tr: {
+                breaking: 'SON DAKİKA', subtitle: 'Canlı Haber & Dünya Terminali • Android APK', searchPlaceholder: 'Türkçe haber, kaynak veya konu ara...',
+                refresh: 'Yenile', gold: 'ALTIN', totalCount: 'Toplam Kayıt', saved: 'Kaydedilenler', warMapTitle: 'Canlı Cephe & Uydu Haritası (Frontline Modu)',
+                mapTitle: 'Küresel Haber Yoğunluğu', liveBadge: 'CANLI', trending: 'En Çok Okunanlar (Top 5)', signalTitle: 'Canlı Sinyal Terminali',
+                sourceLink: 'Kaynağa Git', empty: 'Bu kategoride henüz haber yok.', loadMore: 'Daha Fazla Haber Göster',
+                footer: 'WeakNews-V1.0 • Android APK Uyumlu Küresel Haber Terminali', toastLang: 'Dil değiştirildi: TR',
+                toastSaved: 'Haber kaydedildi ★', toastRemoved: 'Kaydedilenlerden çıkarıldı.', toastSync: 'Gerçek Türkçe kaynaklar yenileniyor...',
+                defaultSummary: 'Detaylar için kaynağa gidin.',
+                cats: { all: 'Tümü', turkey: 'Türkiye', world: 'Dünya', economy: 'Ekonomi', tech: 'Teknoloji', war: 'Savaş & Çatışma', warmap: 'Savaş Haritası', saved: 'Kaydedilenler' }
+            },
+            en: {
+                breaking: 'BREAKING NEWS', subtitle: 'Live News & Global Terminal • Android APK', searchPlaceholder: 'Search news, source or topic...',
+                refresh: 'Refresh', gold: 'GOLD', totalCount: 'Total Items', saved: 'Saved', warMapTitle: 'Live Frontline & Satellite Map',
+                mapTitle: 'Global News Density', liveBadge: 'LIVE', trending: 'Most Read (Top 5)', signalTitle: 'Live Signal Terminal',
+                sourceLink: 'Read Source', empty: 'No news in this category yet.', loadMore: 'Show More News',
+                footer: 'WeakNews-V1.0 • Android APK Global News Terminal', toastLang: 'Language switched: EN',
+                toastSaved: 'Saved to bookmarks ★', toastRemoved: 'Removed from bookmarks.', toastSync: 'Refreshing feeds & news_en.json...',
+                defaultSummary: 'Read the source for full details.', translatingTitle: 'Translating headline to English...', translatingSummary: 'Translating summary to English...',
+                cats: { all: 'All', turkey: 'Turkey', world: 'World', economy: 'Economy', tech: 'Tech', war: 'War & Conflict', warmap: 'War Map', saved: 'Saved' }
+            }
+        };
+
+        const CATEGORY_COLORS = {
+            turkey: 'bg-sky-500/20 text-sky-300 border-sky-400/30',
+            world: 'bg-indigo-500/20 text-indigo-300 border-indigo-400/30',
+            economy: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/30',
+            tech: 'bg-purple-500/20 text-purple-300 border-purple-400/30',
+            war: 'bg-rose-500/20 text-rose-300 border-rose-400/40'
+        };
+
+        function getArticleKey(item) { return (item.link || item.title || '').trim(); }
+        function looksTurkish(text) { return /[çğıöşüÇĞİÖŞÜ]/.test(String(text || '')); }
+
+        function getDisplayTitle(item) {
+            if (currentLang === 'en') {
+                const key = getArticleKey(item);
+                const rawTitle = (item.title || '').trim();
+                const enTitle = item.title_en || translatedEnMap.get(key) || translatedEnMap.get(rawTitle) || autoTransCache[rawTitle] || '';
+                if (enTitle && !looksTurkish(enTitle)) return enTitle;
+                if (strictEnMode) return pendingTranslations.has(rawTitle) ? I18N.en.translatingTitle : `[EN] ${rawTitle || 'Headline'}`;
+                return rawTitle;
+            }
+            return item.title || '';
+        }
+
+        function getDisplaySummary(item) {
+            if (currentLang === 'en') {
+                const key = getArticleKey(item);
+                const rawSum = (item.summary || '').trim();
+                const enSum = item.summary_en || translatedSummaryEnMap.get(key) || translatedSummaryEnMap.get(rawSum) || autoTransCache[rawSum] || '';
+                if (enSum && !looksTurkish(enSum)) return enSum;
+                if (!rawSum) return I18N.en.defaultSummary;
+                if (strictEnMode) return pendingTranslations.has(rawSum) ? I18N.en.translatingSummary : I18N.en.defaultSummary;
+                return rawSum;
+            }
+            return item.summary || I18N[currentLang].defaultSummary;
+        }
+
+        function mergeTranslationsIntoArticles() {
+            for (const item of allArticles) {
+                const key = getArticleKey(item);
+                const rawTitle = (item.title || '').trim();
+                const rawSum = (item.summary || '').trim();
+                const candidateTitle = translatedEnMap.get(key) || translatedEnMap.get(rawTitle) || autoTransCache[rawTitle] || '';
+                if (!item.title_en && candidateTitle && !looksTurkish(candidateTitle)) item.title_en = candidateTitle;
+                const candidateSum = translatedSummaryEnMap.get(key) || translatedSummaryEnMap.get(rawSum) || autoTransCache[rawSum] || '';
+                if (!item.summary_en && candidateSum && !looksTurkish(candidateSum)) item.summary_en = candidateSum;
+            }
+        }
+
+        async function translateTextToEn(text) {
+            const clean = String(text || '').trim();
+            if (!clean) return '';
+            if (autoTransCache[clean] && !looksTurkish(autoTransCache[clean])) return autoTransCache[clean];
+            if (failedTranslations.has(clean)) return '';
+            const slice = clean.slice(0, 450);
+            const endpoints = [
+                async () => {
+                    const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=tr&tl=en&dt=t&q=${encodeURIComponent(slice)}`;
+                    const controller = new AbortController();
+                    const timer = setTimeout(() => controller.abort(), 5000);
+                    const res = await fetch(url, { signal: controller.signal });
+                    clearTimeout(timer);
+                    if (!res.ok) return '';
+                    const data = await res.json();
+                    return (Array.isArray(data?.[0]) ? data[0].map(p => p?.[0] || '').join('') : '').trim();
+                },
+                async () => {
+                    const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(slice)}&langpair=tr|en`;
+                    const controller = new AbortController();
+                    const timer = setTimeout(() => controller.abort(), 5000);
+                    const res = await fetch(url, { signal: controller.signal });
+                    clearTimeout(timer);
+                    if (!res.ok) return '';
+                    const data = await res.json();
+                    const translated = data?.responseData?.translatedText || '';
+                    if (!translated || translated.toUpperCase().includes('MYMEMORY WARNING')) return '';
+                    return translated.trim();
+                }
+            ];
+            for (const run of endpoints) {
+                try {
+                    const out = await run();
+                    if (out && out.toLowerCase() !== clean.toLowerCase() && !looksTurkish(out)) {
+                        autoTransCache[clean] = out;
+                        saveAutoTransCache();
+                        return out;
+                    }
+                } catch (_) {}
+            }
+            failedTranslations.add(clean);
+            return '';
+        }
+
+        async function autoTranslateVisibleItems() {
+            if (currentLang !== 'en') return;
+            const visible = allArticles.slice(0, displayLimit);
+            let updated = false;
+            const queue = [...visible];
+            const workers = Array.from({ length: 4 }, async () => {
+                while (queue.length > 0) {
+                    const item = queue.shift();
+                    if (!item) break;
+                    const title = (item.title || '').trim();
+                    const summary = (item.summary || '').trim();
+                    if (title && !item.title_en && !pendingTranslations.has(title) && !failedTranslations.has(title)) {
+                        pendingTranslations.add(title);
+                        const enTitle = await translateTextToEn(title);
+                        pendingTranslations.delete(title);
+                        if (enTitle && !looksTurkish(enTitle)) { item.title_en = enTitle; updated = true; }
+                    }
+                    if (summary && !item.summary_en && !pendingTranslations.has(summary) && !failedTranslations.has(summary)) {
+                        pendingTranslations.add(summary);
+                        const enSum = await translateTextToEn(summary);
+                        pendingTranslations.delete(summary);
+                        if (enSum && !looksTurkish(enSum)) { item.summary_en = enSum; updated = true; }
+                    }
+                }
+            });
+            await Promise.all(workers);
+            if (updated) { renderTicker(); renderTrending(); renderFeed(); }
+        }
+
+        function updateClock() {
+            const now = new Date().toLocaleTimeString('tr-TR', { hour12: false });
+            const c1 = document.getElementById('liveClock');
+            const c2 = document.getElementById('liveClockMobile');
+            if (c1) c1.textContent = now;
+            if (c2) c2.textContent = now;
+            if (!isFetchingFeeds) {
+                refreshCountdown -= 1;
+                if (refreshCountdown <= 0) { refreshCountdown = REFRESH_SECONDS; fetchAllFeeds(); }
+            }
+            const cd = document.getElementById('breakingCountdown');
+            if (cd) cd.textContent = `${Math.max(0, refreshCountdown)}s`;
+        }
+
+        function addSignalLog(msg, type = 'info') {
+            const el = document.getElementById('signalLog');
+            if (!el) return;
+            const time = new Date().toLocaleTimeString('tr-TR', { hour12: false });
+            const color = type === 'new' ? 'text-emerald-400' : type === 'warn' ? 'text-rose-400' : 'text-sky-300';
+            const row = document.createElement('div');
+            row.innerHTML = `<span class="text-slate-500">[${escapeHtml(time)}]</span> <span class="${color}">${escapeHtml(String(msg ?? ''))}</span>`;
+            el.prepend(row);
+            if (el.children.length > 40) el.removeChild(el.lastChild);
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            const text = document.getElementById('toastText');
+            if (!toast || !text) return;
+            text.textContent = msg;
+            toast.classList.remove('hidden');
+            clearTimeout(window.__toastTimer);
+            window.__toastTimer = setTimeout(() => toast.classList.add('hidden'), 2600);
+        }
+
+        function updateSavedBadge() {
+            const el = document.getElementById('savedCountBadge');
+            if (el) el.textContent = `(${savedKeys.size})`;
+        }
+
+        function applyLanguageUI() {
+            const t = I18N[currentLang];
+            document.documentElement.lang = currentLang;
+            document.querySelectorAll('.lang-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.lang === currentLang));
+            document.getElementById('lblBreaking').textContent = t.breaking;
+            document.getElementById('lblSubtitle').textContent = t.subtitle;
+            document.getElementById('searchInput').placeholder = t.searchPlaceholder;
+            document.getElementById('lblRefresh').textContent = t.refresh;
+            document.getElementById('lblGold').textContent = t.gold;
+            document.getElementById('lblTotalCount').textContent = t.totalCount;
+            document.getElementById('lblSaved').textContent = t.saved;
+            document.getElementById('lblWarMapTitle').textContent = t.warMapTitle;
+            document.getElementById('lblMapTitle').textContent = t.mapTitle;
+            document.getElementById('lblLiveBadge').textContent = t.liveBadge;
+            document.getElementById('lblTrending').textContent = t.trending;
+            document.getElementById('lblSignalTitle').textContent = t.signalTitle;
+            document.getElementById('loadMoreBtn').textContent = t.loadMore;
+            document.getElementById('lblFooter').textContent = t.footer;
+            document.querySelectorAll('.cat-btn').forEach(btn => {
+                const cat = btn.dataset.cat;
+                if (cat === 'saved') return;
+                const prefix = cat === 'war' ? '⚔ ' : cat === 'warmap' ? '🗺 ' : '';
+                btn.textContent = prefix + (t.cats[cat] || cat);
+            });
+        }
+
+        async function fetchNewsEnJson() {
+            try {
+                const res = await fetch(`./news_en.json?t=${Date.now()}`, { cache: 'no-store' });
+                if (!res.ok) return [];
+                const contentType = (res.headers.get('content-type') || '').toLowerCase();
+                const rawText = await res.text();
+                const trimmed = rawText.trim();
+                if (!trimmed || trimmed.startsWith('<') || contentType.includes('text/html')) return [];
+                const data = JSON.parse(trimmed);
+                const items = Array.isArray(data) ? data : (Array.isArray(data?.items) ? data.items : []);
+                translatedEnMap.clear();
+                translatedSummaryEnMap.clear();
+                for (const item of items) {
+                    if (!item || typeof item !== 'object') continue;
+                    const enTitle = String(item.title_en || item.title || '').trim();
+                    const trTitle = String(item.title || '').trim();
+                    const enSummary = String(item.summary_en || item.summary || '').trim();
+                    const trSummary = String(item.summary || '').trim();
+                    const link = sanitizeUrl(item.link || item.url || '');
+                    if (enTitle) {
+                        if (link && link !== '#') translatedEnMap.set(link, enTitle);
+                        if (trTitle) translatedEnMap.set(trTitle, enTitle);
+                    }
+                    if (enSummary) {
+                        if (link && link !== '#') translatedSummaryEnMap.set(link, enSummary);
+                        if (trSummary) translatedSummaryEnMap.set(trSummary, enSummary);
+                    }
+                }
+                return items;
+            } catch (_) { return []; }
+        }
+
+        async function setLanguage(lang) {
+            currentLang = lang === 'en' ? 'en' : 'tr';
+            localStorage.setItem(LANG_STORAGE_KEY, currentLang);
+            applyLanguageUI();
+            if (currentLang === 'en') {
+                failedTranslations.clear();
+                await fetchNewsEnJson();
+                mergeTranslationsIntoArticles();
+                addSignalLog(`EN mode active (${translatedEnMap.size} cache entries).`, 'new');
+            } else {
+                addSignalLog('TR modu aktif.', 'info');
+            }
+            showToast(I18N[currentLang].toastLang);
+            renderTicker(); renderTrending(); renderFeed();
+            if (warMapInstance) renderWarMapMarkers();
+            if (currentLang === 'en') autoTranslateVisibleItems();
+        }
+
+        function setCategory(cat) {
+            activeCategory = cat;
+            displayLimit = 24;
+            document.querySelectorAll('.cat-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.cat === cat));
+            const mapBox = document.getElementById('warMapFullContainer');
+            const feedBox = document.getElementById('newsFeed');
+            const moreBtn = document.getElementById('loadMoreBtn');
+            if (cat === 'warmap') {
+                mapBox.classList.remove('hidden'); feedBox.classList.add('hidden'); moreBtn.classList.add('hidden');
+                initWarMap();
+                setTimeout(() => warMapInstance && warMapInstance.invalidateSize(), 150);
+            } else {
+                mapBox.classList.add('hidden'); feedBox.classList.remove('hidden'); renderFeed();
+            }
+        }
+
+        function loadMoreNews() { displayLimit += 24; renderFeed(); if (currentLang === 'en') autoTranslateVisibleItems(); }
+        function toggleSaveEncoded(encodedKey) { try { toggleSave(decodeURIComponent(encodedKey)); } catch (_) {} }
+        function toggleSave(key) {
+            const t = I18N[currentLang];
+            if (savedKeys.has(key)) { savedKeys.delete(key); showToast(t.toastRemoved); }
+            else { savedKeys.add(key); showToast(t.toastSaved); }
+            localStorage.setItem('weaknews_saved', JSON.stringify([...savedKeys]));
+            updateSavedBadge(); renderFeed();
+        }
+
+        function stripHtml(html) {
+            const div = document.createElement('div');
+            div.textContent = String(html || '');
+            return div.textContent.replace(/<[^>]*>/g, '').trim();
+        }
+
+        function detectWarNews(title, defaultCat) {
+            const text = (title || '').toLowerCase();
+            if (/(savaş|çatışma|füze|saldırı|hava saldırısı|cephe|ukrayna|gazze|israil|lübnan|iran|war|missile|strike|attack)/.test(text)) return 'war';
+            return defaultCat;
+        }
+
+        async function fetchAllFeeds() {
+            if (isFetchingFeeds) return;
+            isFetchingFeeds = true;
+            await fetchNewsEnJson();
+
+            const collected = [];
+            const seen = new Set();
+
+            await Promise.all(RSS_FEEDS.map(async (feed) => {
+                try {
+                    const apiUrl = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(feed.url)}`;
+                    const controller = new AbortController();
+                    const timer = setTimeout(() => controller.abort(), 7000);
+                    const res = await fetch(apiUrl, { signal: controller.signal });
+                    clearTimeout(timer);
+                    if (!res.ok) return;
+                    const rawText = await res.text();
+                    const trimmed = rawText.trim();
+                    if (!trimmed || trimmed.startsWith('<')) return;
+                    const data = JSON.parse(trimmed);
+                    const items = Array.isArray(data?.items) ? data.items : [];
+                    for (const it of items) {
+                        const title = stripHtml(it.title || '');
+                        const link = sanitizeUrl(it.link || '#');
+                        if (!title || seen.has(link + title)) continue;
+                        seen.add(link + title);
+                        const pub = it.pubDate ? new Date(it.pubDate) : new Date();
+                        const timeStr = isNaN(pub) ? 'Şimdi' : pub.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+                        collected.push({ title, summary: stripHtml(it.description || it.content || '').slice(0, 160), link, source: feed.name, cat: detectWarNews(title, feed.cat), time: timeStr });
+                    }
+                } catch (_) {}
+            }));
+
+            if (collected.length > 0) {
+                allArticles = collected;
+                saveFeedCache(collected);
+                addSignalLog(`${collected.length} canlı haber senkronize edildi.`, 'new');
+            } else if (!allArticles.length) {
+                const cached = loadFeedCache();
+                allArticles = cached.length ? cached : [...FALLBACK_ARTICLES];
+                addSignalLog(cached.length ? 'Çevrimdışı önbellek yüklendi.' : 'RSS bağlantısı yok, yedek akış yüklendi.', 'warn');
+            }
+
+            mergeTranslationsIntoArticles();
+            const countBadge = document.getElementById('totalCountBadge');
+            if (countBadge) countBadge.textContent = allArticles.length;
+            renderTicker(); renderTrending(); renderFeed();
+            if (currentLang === 'en') autoTranslateVisibleItems();
+            isFetchingFeeds = false;
+            refreshCountdown = REFRESH_SECONDS;
+        }
+
+        function manualSync() { showToast(I18N[currentLang].toastSync); refreshCountdown = REFRESH_SECONDS; fetchAllFeeds(); }
+
+        function renderTicker() {
+            const el = document.getElementById('tickerContent');
+            if (!el) return;
+            const list = allArticles.slice(0, 12);
+            if (!list.length) return;
+            const html = list.map(a => `<span class="flex items-center gap-2 whitespace-nowrap"><span class="w-1.5 h-1.5 rounded-full bg-white/70"></span>${escapeHtml(getDisplayTitle(a))}</span>`).join('');
+            el.innerHTML = html + html;
+        }
+
+        function renderTrending() {
+            const el = document.getElementById('trendingList');
+            if (!el) return;
+            el.innerHTML = allArticles.slice(0, 5).map((item, idx) => `
+                <a href="${sanitizeUrl(item.link)}" target="_blank" rel="noopener noreferrer" class="flex items-start gap-2.5 p-2 rounded-xl hover:bg-white/5 transition group">
+                    <span class="w-5 h-5 rounded-lg bg-sky-500/20 text-sky-300 text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
+                    <div class="min-w-0">
+                        <p class="text-xs font-semibold text-slate-200 group-hover:text-sky-300 line-clamp-2 transition">${escapeHtml(getDisplayTitle(item))}</p>
+                        <span class="text-[10px] text-slate-400">${escapeHtml(item.source)} • ${escapeHtml(item.time)}</span>
+                    </div>
+                </a>
+            `).join('');
+        }
+
+        function renderFeed() {
+            const feed = document.getElementById('newsFeed');
+            const moreBtn = document.getElementById('loadMoreBtn');
+            if (!feed) return;
+            const t = I18N[currentLang];
+            const query = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
+            const filtered = allArticles.filter(item => {
+                if (activeCategory === 'saved') return savedKeys.has(getArticleKey(item));
+                if (activeCategory !== 'all' && item.cat !== activeCategory) return false;
+                if (!query) return true;
+                return getDisplayTitle(item).toLowerCase().includes(query) || getDisplaySummary(item).toLowerCase().includes(query) || (item.source || '').toLowerCase().includes(query);
+            });
+            if (!filtered.length) {
+                feed.innerHTML = `<div class="col-span-full glass rounded-2xl p-8 text-center text-xs text-slate-400">${escapeHtml(t.empty)}</div>`;
+                moreBtn.classList.add('hidden');
+                return;
+            }
+            const slice = filtered.slice(0, displayLimit);
+            feed.innerHTML = slice.map(item => {
+                const key = getArticleKey(item);
+                const encodedKey = encodeURIComponent(key);
+                const isSaved = savedKeys.has(key);
+                const badgeClass = CATEGORY_COLORS[item.cat] || 'bg-slate-500/20 text-slate-300 border-white/10';
+                const catLabel = t.cats[item.cat] || item.cat;
+                return `
+                    <article class="glass news-card rounded-2xl p-4 flex flex-col justify-between gap-3">
+                        <div class="flex flex-col gap-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${badgeClass}">${escapeHtml(catLabel)}</span>
+                                <div class="flex items-center gap-2 text-[10px] text-slate-400 mono">
+                                    <span>${escapeHtml(item.time)}</span>
+                                    <button type="button" onclick="toggleSaveEncoded('${encodedKey}')" class="text-sm leading-none ${isSaved ? 'text-amber-400' : 'text-slate-500 hover:text-amber-300'} transition" title="${escapeHtml(t.saved)}">${isSaved ? '★' : '☆'}</button>
+                                </div>
+                            </div>
+                            <h2 class="text-sm font-bold text-white leading-snug line-clamp-2">${escapeHtml(getDisplayTitle(item))}</h2>
+                            <p class="text-[11px] text-slate-400 line-clamp-2">${escapeHtml(getDisplaySummary(item))}</p>
+                        </div>
+                        <div class="flex items-center justify-between pt-2 border-t border-white/5 text-[11px]">
+                            <span class="font-semibold text-sky-400">${escapeHtml(item.source)}</span>
+                            <a href="${sanitizeUrl(item.link)}" target="_blank" rel="noopener noreferrer" class="text-slate-300 hover:text-white flex items-center gap-1 transition"><span>${escapeHtml(t.sourceLink)}</span> ↗</a>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+            moreBtn.classList.toggle('hidden', filtered.length <= displayLimit);
+        }
+
+        function initMiniMap() {
+            if (newsMapInstance || typeof L === 'undefined') return;
+            newsMapInstance = L.map('newsMap', { zoomControl: false, attributionControl: true }).setView([34, 28], 2);
+            L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16, attribution: 'Tiles &copy; Esri' }).addTo(newsMapInstance);
+            [[39.9, 32.8, 'Ankara / Türkiye'], [50.4, 30.5, 'Kyiv / Doğu Avrupa'], [31.5, 34.4, 'Orta Doğu'], [38.9, -77.0, 'Washington'], [51.5, -0.1, 'Londra']].forEach(([lat, lng, label]) => {
+                L.circleMarker([lat, lng], { radius: 6, color: '#38bdf8', fillColor: '#0ea5e9', fillOpacity: 0.7 }).addTo(newsMapInstance).bindPopup(label);
+            });
+        }
+
+        function initWarMap() {
+            if (typeof L === 'undefined') return;
+            if (!warMapInstance) {
+                warMapInstance = L.map('warMapFull').setView([39.0, 35.0], 5);
+                L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18, attribution: 'Tiles &copy; Esri' }).addTo(warMapInstance);
+                warMapLayerGroup = L.layerGroup().addTo(warMapInstance);
+            }
+            renderWarMapMarkers();
+        }
+
+        function renderWarMapMarkers() {
+            if (!warMapInstance || !warMapLayerGroup) return;
+            warMapLayerGroup.clearLayers();
+            const trZones = [
+                { lat: 39.93, lng: 32.85, r: 95000, color: '#38bdf8', name: 'Ankara', desc: 'Yönetim ve diplomasi merkezi • Canlı TR takibi' },
+                { lat: 41.01, lng: 28.97, r: 85000, color: '#0ea5e9', name: 'İstanbul & Boğazlar', desc: 'Kritik geçiş hattı ve ekonomi merkezi' },
+                { lat: 36.88, lng: 30.70, r: 100000, color: '#f59e0b', name: 'Doğu Akdeniz', desc: 'Deniz yetki alanları ve enerji güvenliği' },
+                { lat: 37.16, lng: 38.79, r: 110000, color: '#f43f5e', name: 'Güneydoğu Sınır Hattı', desc: 'Bölgesel güvenlik ve sınır gözlemi' },
+                { lat: 42.20, lng: 35.10, r: 105000, color: '#a855f7', name: 'Karadeniz Hattı', desc: 'Deniz ticareti ve tahıl koridoru güvenliği' }
+            ];
+            const enZones = [
+                { lat: 48.50, lng: 37.80, r: 180000, color: '#f43f5e', name: 'Eastern Europe Front', desc: 'Active conflict & diplomatic watch zone' },
+                { lat: 31.50, lng: 34.45, r: 150000, color: '#f43f5e', name: 'Middle East / Gaza', desc: 'High-priority humanitarian & security corridor' },
+                { lat: 33.85, lng: 35.50, r: 120000, color: '#f59e0b', name: 'Levant Border', desc: 'Regional ceasefire and air monitoring' },
+                { lat: 15.50, lng: 42.50, r: 220000, color: '#f97316', name: 'Red Sea Shipping', desc: 'Global maritime trade & transit risk zone' },
+                { lat: 24.50, lng: 120.80, r: 240000, color: '#38bdf8', name: 'Indo-Pacific Watch', desc: 'Strategic naval & semiconductor supply route' }
+            ];
+            const zones = currentLang === 'tr' ? trZones : enZones;
+            warMapInstance.setView(currentLang === 'tr' ? [39.2, 35.2] : [28.0, 48.0], currentLang === 'tr' ? 5 : 3, { animate: true });
+            zones.forEach(z => {
+                const mainCircle = L.circle([z.lat, z.lng], { radius: z.r, color: z.color, weight: 2, fillColor: z.color, fillOpacity: 0.25 }).addTo(warMapLayerGroup);
+                mainCircle.bindPopup(`<div style="color:#0f172a;font-size:12px"><b>${escapeHtml(z.name)}</b><br/>${escapeHtml(z.desc)}</div>`);
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            window.addEventListener('error', (event) => addSignalLog(`[GLOBAL] ${event?.message || 'Bilinmeyen hata'}`, 'warn'));
+            window.addEventListener('unhandledrejection', (event) => addSignalLog(`[PROMISE] ${event?.reason?.message || String(event?.reason || 'Promise hatası')}`, 'warn'));
+            if (window.lucide) lucide.createIcons();
+            const searchEl = document.getElementById('searchInput');
+            if (searchEl) searchEl.addEventListener('input', () => { displayLimit = 24; renderFeed(); });
+            updateSavedBadge(); applyLanguageUI(); updateClock();
+            setInterval(updateClock, 1000);
+            initMiniMap(); fetchAllFeeds();
+        });
+    </script>
+</body>
+</html>
