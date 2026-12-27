@@ -1,18 +1,19 @@
 
+<div align="center">
 
-<p align="center">
-  <img src="https://capsule-render.vercel.app/api?type=rect&color=gradient&customColorList=6,11,20,24,2,12&height=8&width=100%" width="100%" alt="Rainbow LED bar" />
-</p>
+<img src="https://capsule-render.vercel.app/api?type=rect&color=gradient&customColorList=0,2,5,30&height=8&section=header" width="100%" />
 
-<p align="center">
-  <img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=700&size=28&duration=2500&pause=1000&color=38BDF8&center=true&vCenter=true&width=500&lines=WeakNews;Real+Time+News;WeakNews" alt="WeakNews Typing Animation" />
-</p>
+<img src="./assets/whats-new-v3-2.gif" alt="WeakNews v3.2 What's New" width="100%" />
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Version-v3.2-0ea5e9?style=for-the-badge" alt="Version" />
-  <img src="https://img.shields.io/badge/Platform-Windows-0078D6?style=for-the-badge&logo=windows" alt="Windows" />
-  <img src="https://img.shields.io/badge/VirusTotal-0%20%2F%2066-22c55e?style=for-the-badge" alt="VirusTotal" />
-</p>
+<img src="https://capsule-render.vercel.app/api?type=rect&color=gradient&customColorList=0,2,5,30&height=8&section=footer" width="100%" />
+
+<br/>
+
+![Version](https://img.shields.io/badge/VERSION-V3.2-0095ff?style=for-the-badge)
+![Platform](https://img.shields.io/badge/PLATFORM-WINDOWS-0078d7?style=for-the-badge)
+![VirusTotal](https://img.shields.io/badge/VIRUSTOTAL-0%20%2F%2066-16a34a?style=for-the-badge)
+
+</div>
 
 # WeakNews v3.2
 
