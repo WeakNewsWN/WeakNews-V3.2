@@ -8,9 +8,13 @@
 
 <br/>
 
-![Version](https://img.shields.io/badge/VERSION-V3.2-0095ff?style=for-the-badge)
-![Platform](https://img.shields.io/badge/PLATFORM-WINDOWS-0078d7?style=for-the-badge)
-![VirusTotal](https://img.shields.io/badge/VIRUSTOTAL-0%20%2F%2066-16a34a?style=for-the-badge)
+[![Version](https://img.shields.io/badge/VERSION-V3.2-0095ff?style=for-the-badge)]()
+[![Platform](https://img.shields.io/badge/PLATFORM-WINDOWS-0078d7?style=for-the-badge)]()
+[![VirusTotal](https://img.shields.io/badge/VIRUSTOTAL-0%20%2F%2066-16a34a?style=for-the-badge)]()
+
+<br/>
+
+<img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=800&size=34&duration=1800&pause=400&color=38BDF8&center=true&vCenter=true&repeat=true&width=760&lines=WeakNews+-+Real+Time+News;;WeakNews+-+Real+Time+News" alt="WeakNews - Real Time News" />
 
 </div>
 
