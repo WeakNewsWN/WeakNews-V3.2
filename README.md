@@ -1,14 +1,18 @@
 
 
-\<p align="center">   \<img src="[https://capsule-render.vercel.app/api?type=rect&color=gradient&customColorList=6,11,20,24,2,12&height=8&width=100%](https://capsule-render.vercel.app/api?type=rect\&color=gradient\&customColorList=6,11,20,24,2,12\&height=8\&width=100%)" width="100%" alt="Rainbow LED bar" /> \</p>
+<p align="center">
+  <img src="https://capsule-render.vercel.app/api?type=rect&color=gradient&customColorList=6,11,20,24,2,12&height=8&width=100%" width="100%" alt="Rainbow LED bar" />
+</p>
 
-\<p align="center">   \<img src="[https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=700&size=28&duration=2500&pause=1000&color=38BDF8&center=true&vCenter=true&width=500&lines=WeakNews;Real+Time+News;WeakNews](https://readme-typing-svg.demolab.com?font=JetBrains+Mono\&weight=700\&size=28\&duration=2500\&pause=1000\&color=38BDF8\&center=true\&vCenter=true\&width=500\&lines=WeakNews;Real+Time+News;WeakNews)" alt="WeakNews Typing Animation" /> \</p>
+<p align="center">
+  <img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=700&size=28&duration=2500&pause=1000&color=38BDF8&center=true&vCenter=true&width=500&lines=WeakNews;Real+Time+News;WeakNews" alt="WeakNews Typing Animation" />
+</p>
 
-\<p align="center">
-&#x20; \<img src="[https://img.shields.io/badge/Version-v3.2-0ea5e9?style=for-the-badge](https://img.shields.io/badge/Version-v3.2-0ea5e9?style=for-the-badge)" alt="Version" />
-&#x20; \<img src="[https://img.shields.io/badge/Platform-Windows-0078D6?style=for-the-badge&logo=windows](https://img.shields.io/badge/Platform-Windows-0078D6?style=for-the-badge\&logo=windows)" alt="Windows" />
-&#x20; \<img src="[https://img.shields.io/badge/VirusTotal-0%20%2F%2066-22c55e?style=for-the-badge](https://img.shields.io/badge/VirusTotal-0%20%2F%2066-22c55e?style=for-the-badge)" alt="VirusTotal" />
-\</p>
+<p align="center">
+  <img src="https://img.shields.io/badge/Version-v3.2-0ea5e9?style=for-the-badge" alt="Version" />
+  <img src="https://img.shields.io/badge/Platform-Windows-0078D6?style=for-the-badge&logo=windows" alt="Windows" />
+  <img src="https://img.shields.io/badge/VirusTotal-0%20%2F%2066-22c55e?style=for-the-badge" alt="VirusTotal" />
+</p>
 
 # WeakNews v3.2
 
