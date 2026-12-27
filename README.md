@@ -1,7 +1,14 @@
- 
-<p align="center">
-  <img src="https://capsule-render.vercel.app/api?type=rect&color=gradient&customColorList=6,11,20,24,2,12&height=8&width=100%" width="100%" alt="Rainbow LED bar" />
-</p>
+
+
+\<p align="center">   \<img src="[https://capsule-render.vercel.app/api?type=rect&color=gradient&customColorList=6,11,20,24,2,12&height=8&width=100%](https://capsule-render.vercel.app/api?type=rect\&color=gradient\&customColorList=6,11,20,24,2,12\&height=8\&width=100%)" width="100%" alt="Rainbow LED bar" /> \</p>
+
+\<p align="center">   \<img src="[https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=700&size=28&duration=2500&pause=1000&color=38BDF8&center=true&vCenter=true&width=500&lines=WeakNews;Real+Time+News;WeakNews](https://readme-typing-svg.demolab.com?font=JetBrains+Mono\&weight=700\&size=28\&duration=2500\&pause=1000\&color=38BDF8\&center=true\&vCenter=true\&width=500\&lines=WeakNews;Real+Time+News;WeakNews)" alt="WeakNews Typing Animation" /> \</p>
+
+\<p align="center">
+&#x20; \<img src="[https://img.shields.io/badge/Version-v3.2-0ea5e9?style=for-the-badge](https://img.shields.io/badge/Version-v3.2-0ea5e9?style=for-the-badge)" alt="Version" />
+&#x20; \<img src="[https://img.shields.io/badge/Platform-Windows-0078D6?style=for-the-badge&logo=windows](https://img.shields.io/badge/Platform-Windows-0078D6?style=for-the-badge\&logo=windows)" alt="Windows" />
+&#x20; \<img src="[https://img.shields.io/badge/VirusTotal-0%20%2F%2066-22c55e?style=for-the-badge](https://img.shields.io/badge/VirusTotal-0%20%2F%2066-22c55e?style=for-the-badge)" alt="VirusTotal" />
+\</p>
 
 # WeakNews v3.2
 
@@ -26,7 +33,7 @@ Before running the executable, verify that the downloaded archive matches the ex
 - **Archive:** `WeakNews_v3.2.zip`
 - **SHA-256:** `0b822c755c88d5322d35e5351627b8ce82814e4417833fc1b3e3c087930723b1`
 
-If the GitHub release asset metadata or your local check reports a different digest, do not trust the mismatch blindly—re-download the file from the official release and confirm which build is actually published before sharing or relying on the checksum.
+If the GitHub release asset metadata or your local check reports a different digest, re-download the file from the official release and confirm which build is actually published before sharing or relying on the checksum.
 
 ## Security & Scanner Notes
 
