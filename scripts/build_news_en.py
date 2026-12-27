@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import time
 from pathlib import Path
 from typing import Any
 
@@ -13,8 +14,11 @@ INPUT_NEWS = ROOT / "news.json"
 OUTPUT_EN = ROOT / "news_en.json"
 CACHE_FILE = ROOT / "translation_cache.json"
 
+# Eğer GitHub Secrets içine TRANSLATE_ENDPOINT girilirse onu kullanır,
+# girilmezse ücretsiz ve anahtarsız MyMemory bulut API'sini kullanır.
 ENDPOINT = os.getenv("TRANSLATE_ENDPOINT", "").strip()
 API_KEY = os.getenv("TRANSLATE_API_KEY", "").strip()
+MYMEMORY_URL = "https://api.mymemory.translated.net/get"
 TIMEOUT = 15
 
 
@@ -42,22 +46,50 @@ def load_json(path: Path, default: Any) -> Any:
         return default
 
 
-def translate_text(
+def translate_with_mymemory(text: str, source: str = "tr", target: str = "en") -> tuple[str, bool]:
+    """MyMemory ücretsiz bulut API'si ile UTF-8 uyumlu çeviri yapar."""
+    params = {
+        "q": text,
+        "langpair": f"{source}|{target}",
+    }
+    try:
+        response = requests.get(MYMEMORY_URL, params=params, timeout=TIMEOUT)
+        response.raise_for_status()
+        data = response.json()
+
+        response_data = data.get("responseData") if isinstance(data, dict) else None
+        if not isinstance(response_data, dict):
+            print("UYARI: MyMemory beklenen JSON nesnesini dondurmedi.")
+            return text, False
+
+        translated = response_data.get("translatedText")
+        if not isinstance(translated, str) or not translated.strip():
+            print("UYARI: MyMemory ceviri metni dondurmedi.")
+            return text, False
+
+        # Günlük limit aşımı uyarısını önbelleğe yazmamak için kontrol
+        if "MYMEMORY WARNING" in translated.upper():
+            print(f"UYARI: MyMemory limit uyarisi alindi: {translated}")
+            return text, False
+
+        return translated.strip(), True
+
+    except requests.RequestException as error:
+        print(f"MyMemory baglanti hatasi: {error}")
+        return text, False
+    except (ValueError, TypeError) as error:
+        print(f"MyMemory yanit hatasi: {error}")
+        return text, False
+
+
+def translate_with_endpoint(
     text: str,
-    source: str = "auto",
+    source: str = "tr",
     target: str = "en",
 ) -> tuple[str, bool]:
-    cleaned = (text or "").strip()
-
-    if not cleaned:
-        return text, False
-
-    if not ENDPOINT:
-        print("UYARI: TRANSLATE_ENDPOINT tanimlanmamis!")
-        return text, False
-
+    """Özel LibreTranslate uyumlu POST /translate endpoint'i kullanır."""
     payload: dict[str, Any] = {
-        "q": cleaned,
+        "q": text,
         "source": source,
         "target": target,
         "format": "text",
@@ -66,7 +98,12 @@ def translate_text(
         payload["api_key"] = API_KEY
 
     try:
-        response = requests.post(ENDPOINT, json=payload, timeout=TIMEOUT)
+        response = requests.post(
+            ENDPOINT,
+            json=payload,
+            headers={"Content-Type": "application/json; charset=utf-8"},
+            timeout=TIMEOUT,
+        )
         response.raise_for_status()
         data = response.json()
 
@@ -84,10 +121,25 @@ def translate_text(
     except requests.RequestException as error:
         print(f"Baglanti hatasi: {error}")
         return text, False
-
     except (ValueError, TypeError) as error:
         print(f"API yanit hatasi: {error}")
         return text, False
+
+
+def translate_text(
+    text: str,
+    source: str = "tr",
+    target: str = "en",
+) -> tuple[str, bool]:
+    cleaned = (text or "").strip()
+
+    if not cleaned:
+        return text, False
+
+    if ENDPOINT:
+        return translate_with_endpoint(cleaned, source=source, target=target)
+
+    return translate_with_mymemory(cleaned, source=source, target=target)
 
 
 def main() -> None:
@@ -123,12 +175,14 @@ def main() -> None:
             translated_title = cached_value
             print(f"Onbellekten alindi: {title}")
         else:
-            translated_title, ok = translate_text(title)
+            translated_title, ok = translate_text(title, source="tr", target="en")
             if ok:
                 cache[key] = translated_title
                 print(f"Islendi: {title}")
             else:
                 print(f"Atlandi (cache'e yazilmadi): {title}")
+            # Ücretsiz API'de hız limitine takılmamak için kısa bekleme
+            time.sleep(0.3)
 
         copy_item = dict(item)
         copy_item["title_en"] = translated_title
@@ -144,7 +198,8 @@ def main() -> None:
         encoding="utf-8",
     )
 
-    print(f"\nTamamlandi! {len(output)} haber islendi.")
+    mode = f"Ozel Endpoint ({ENDPOINT})" if ENDPOINT else "MyMemory Bulut API"
+    print(f"\nTamamlandi! Mod: {mode} | {len(output)} haber islendi.")
     print(f"Cikti: {OUTPUT_EN}")
 
 
